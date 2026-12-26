@@ -5,7 +5,7 @@ import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { toggleMark } from 'prosemirror-commands'
 import 'prosemirror-view/style/prosemirror.css'
-import { insertPassage, type Block, type Run, type TextBlock } from './library.ts'
+import { bulletEdits, insertPassage, type Block, type Run, type TextBlock } from './library.ts'
 import { addressPattern, type Scripture } from './references.ts'
 import { formats, shortcut, type Format, type SelectionTools } from './Formatting.tsx'
 
@@ -131,6 +131,11 @@ export function RichInput(props: Props) {
       attributes: { id: 'text-' + block.id, role: 'textbox', 'aria-multiline': 'true', class: 'text-input' },
       dispatchTransaction(tr) {
         const previous = view.state.doc
+        if (tr.docChanged) {
+          for (const { from, to, value } of bulletEdits(previous.textContent, tr.doc.textContent)) {
+            tr.insertText(value, from, to)
+          }
+        }
         view.updateState(view.state.apply(tr))
         if (tr.docChanged) {
           const doc = view.state.doc

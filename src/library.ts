@@ -46,6 +46,26 @@ export function displayTitle(entry: Entry, scripture: Scripture | null, translat
   return kindName[entry.kind] + ' без названия'
 }
 
+// Keep lists as ordinary text: indentation and bullet survive export/import,
+// and formatting offsets still address the actual characters.
+export const bulletPrefix = '\u2002• '
+export function bulletEdits(before: string, after: string) {
+  if (before === after) return []
+  let start = 0
+  while (start < before.length && start < after.length && before[start] === after[start]) start++
+  let suffix = 0
+  while (suffix < before.length - start && suffix < after.length - start &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++
+  const end = after.length - suffix
+  const edits: { from: number; to: number; value: string }[] = []
+  for (const match of after.matchAll(/(^|\n)-[ \t]/g)) {
+    const from = match.index! + match[1].length
+    // Only the newly edited range, including a prefix crossing its boundary.
+    if (from <= end && from + 2 >= start) edits.push({ from, to: from + 2, value: bulletPrefix })
+  }
+  return edits.reverse()
+}
+
 export function insertPassage(block: TextBlock, start: number, end: number, ref: Passage): Block[] {
   const before = block.text.slice(0, start).replace(/[ \t]*\n?[ \t]*$/, '')
   const after = block.text.slice(end).replace(/^[ \t]*\n/, '')

@@ -5,7 +5,7 @@ import { decodeBkiBytes } from '../src/bki.mjs'
 import { decodeKjv } from '../src/kjv.mjs'
 import { createParallelBible } from '../src/parallel.mjs'
 import { createScripture } from '../src/references.ts'
-import { insertPassage, newEntry, newText, readBackup, serialize, resolvePreferences } from '../src/library.ts'
+import { insertPassage, newEntry, newText, readBackup, serialize, resolvePreferences, bulletEdits, bulletPrefix } from '../src/library.ts'
 
 const bytes = await readFile(new URL('../data/bki-2025.pulpit', import.meta.url))
 const ru = await decodeBkiBytes(bytes)
@@ -102,4 +102,19 @@ test('initial theme follows device preference and saved choices take precedence'
     assert.deepEqual(resolvePreferences(saved, dark), saved)
   }
   assert.equal(resolvePreferences({ theme: 'invalid' }, true).theme, 'dark')
+})
+
+test('dash followed by space becomes a bullet only on an edited line', () => {
+  function transform(before, after) {
+    for (const { from, to, value } of bulletEdits(before, after)) {
+      after = after.slice(0, from) + value + after.slice(to)
+    }
+    return after
+  }
+  assert.equal(transform('-', '- '), bulletPrefix)
+  assert.equal(transform('Начало\n-', 'Начало\n- '), 'Начало\n' + bulletPrefix)
+  assert.equal(transform('', '- Первый\n- Второй'), bulletPrefix + 'Первый\n' + bulletPrefix + 'Второй')
+  assert.equal(transform('', '-12, слово-дефис; строка - внутри'), '-12, слово-дефис; строка - внутри')
+  assert.equal(transform('- Старый\nтекст', '- Старый\nтексты'), '- Старый\nтексты')
+  assert.equal(transform('• Уже', '• Уже'), '• Уже')
 })
