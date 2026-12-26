@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { decodeBkiBytes } from '../src/bki.mjs'
+import { decodeKjv } from '../src/kjv.mjs'
+import { createParallelBible } from '../src/parallel.mjs'
+import { createScripture } from '../src/references.ts'
+import { insertPassage, newEntry, newText, readBackup, serialize } from '../src/library.ts'
+
+const bytes = await readFile(new URL('../data/bki-2025.pulpit', import.meta.url))
+const ru = await decodeBkiBytes(bytes)
+const en = decodeKjv(JSON.parse(await readFile(new URL('../data/kjv-1769.json', import.meta.url))))
+const bible = createScripture(createParallelBible(ru, en))
+
+test('recognizes Russian, English, ordinal numbers and alternate punctuation', () => {
+  for (const sample of ['1 Кор 1:1', '1 Коринф 1:1', '1Кор 1:1', '1 Коринфнам 1:1',
+    '1 Cor 1:1', '1Кор.1:1', '1-е Коринфянам 1:1', '1 Corinthians 1:1',
+    'Первое послание к Коринфянам 1:1', 'I Cor. 1:1', '1st Corinthians 1:1',
+    '1 кор 1 1', '1КОР1.1', ' 1 Кор.  1, 1 ', '(1 Кор 1:1)']) {
+    assert.deepEqual(bible.identify(sample)?.ref, { book: '1Cor', chapter: 1, first: 1, last: 1 }, sample)
+  }
+  for (const sample of ['John 3:16–18', 'Ин 3:16-18', 'От Иоанна 3:16 — 18', 'Иоан.3,16-18']) {
+    const { ref, valid } = bible.identify(sample)
+    assert.ok(valid)
+    assert.equal(bible.verses(ref).length, 3)
+    assert.equal(bible.label(ref, 'ru'), 'Иоанн 3:16–18')
+    assert.equal(bible.label(ref, 'en'), 'John 3:16–18')
+  }
+})
+
+test('canonical long and short names and OSIS codes work for every book in both resources', () => {
+  for (const { osis, names } of [...ru.books, ...en.books]) {
+    for (const name of [osis, names.display, names.short]) {
+      assert.equal(bible.identify(name + ' 1:1')?.ref.book, osis, name)
+    }
+  }
+})
+
+test('invalid verses, reversed ranges and regular prose do not become quotations', () => {
+  for (const line of ['Ин 3:99', 'Мф 5:48-49', 'Luke 5:3–1', '1Cor 0:1', 'Пс 151:1',
+    'Завтра в 10:30', 'Спеть гимн 123', '1 Кор 1:1 и далее', '4 Ин 1:1']) {
+    assert.ok(!bible.identify(line)?.valid, line)
+  }
+})
+
+test('insertion preserves surrounding prose and creates a following input', () => {
+  const line = 'Вступление. 1 Кор 1:1'
+  const { start, ref } = bible.identify(line)
+  const blocks = insertPassage(newText(line + '\nЗаключение'), start, line.length, ref)
+  assert.deepEqual(blocks.map(b => b.type), ['text','verse','text'])
+  assert.equal(blocks[0].text, 'Вступление.')
+  assert.equal(blocks[2].text, 'Заключение')
+  assert.equal(insertPassage(newText('1 Кор 1:1'), 0, 9, ref)[1].text, '')
+})
+
+test('backup uses coordinates, merges without overwriting and rejects any invalid entry', () => {
+  const item = newEntry('note')
+  item.updated = Date.now()
+  item.blocks = insertPassage(newText('Ин 3:16'), 0, 7, bible.parse('Ин 3:16'))
+  const file = serialize([item])
+  assert.doesNotMatch(file, /возлюбил/)
+  const [copy] = readBackup(file, [], bible)
+  assert.notEqual(copy.id, item.id)
+  assert.deepEqual(copy.blocks[0].ref, item.blocks[0].ref)
+  assert.deepEqual(readBackup(file, [copy], bible), [])
+  assert.equal(readBackup(file, [{ ...item, title: 'Изменённая версия' }], bible).length, 1)
+  copy.blocks[0].ref.first = -1
+  assert.throws(() => readBackup(serialize([item, copy]), [], bible))
+  assert.throws(() => readBackup('{}', [], bible))
+})
+
+test('block styles and overlapping marks survive splitting, backups and deduplication', () => {
+  const block = { ...newText('До\nИн 3:16\nПосле'), ink: 'blue', background: 'green', scale: 120 }
+  block.runs = [{ from: 0, to: block.text.length, mask: 13 }]
+  const [before, verse, after] = insertPassage(block, 3, block.text.lastIndexOf('\n'), bible.parse('Ин 3:16'))
+  assert.deepEqual(before.runs, [{ from: 0, to: 2, mask: 13 }])
+  assert.deepEqual(after.runs, [{ from: 0, to: 5, mask: 13 }])
+  assert.equal(after.scale, 120)
+  verse.emphasis = { ru: [{ from: 8, to: 16, mask: 3 }] }
+  verse.background = 'violet'
+  const entry = { ...newEntry('sermon'), updated: Date.now(), blocks: [before, verse, after] }
+  const file = serialize([entry])
+  assert.doesNotMatch(file, /возлюбил/)
+  const [copy] = readBackup(file, [], bible)
+  assert.deepEqual(copy.blocks[0].runs, before.runs)
+  assert.equal(copy.blocks[1].background, 'violet')
+  assert.deepEqual(copy.blocks[1].emphasis.ru, verse.emphasis.ru)
+  assert.deepEqual(readBackup(file, [copy], bible), [])
+  copy.blocks[0].ink = 'red'
+  assert.equal(readBackup(file, [copy], bible).length, 1)
+  for (const bad of [{scale: 400}, {ink: 'invalid'}, {runs: [{from: 0, to: 10, mask: 2}]}]) {
+    const invalid = { ...entry, blocks: [{...before, ...bad}] }
+    assert.throws(() => readBackup(serialize([invalid]), [], bible))
+  }
+})

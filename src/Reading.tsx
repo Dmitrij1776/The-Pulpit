@@ -1,0 +1,100 @@
+import { FormattedText, appearanceStyle } from './Formatting.tsx'
+import { useEffect, useRef, useState } from 'react'
+import { BookOpen, X } from 'lucide-react'
+import { isEmpty, type Entry, type Translation, type Run, type VerseBlock } from './library.ts'
+import type { Scripture, Verse } from './references.ts'
+
+function VerseText({ row, runs, offset }: { row: Verse; runs?: Run[]; offset: number }) {
+  function segment(start: number, end: number) {
+    const text = row.text.slice(start, end)
+    if (!runs?.length) return text
+    const clipped = runs.flatMap(run => {
+      const from = Math.max(run.from - offset - start, 0)
+      const to = Math.min(run.to - offset - start, text.length)
+      return from < to ? [{ from, to, mask: run.mask }] : []
+    })
+    return <FormattedText block={{ text, runs: clipped }}/>
+  }
+  // Italics are positions in the original text. Do not inject HTML from either edition.
+  let start = 0
+  const parts = row.italicSpans.map(([from, to]) => {
+    const normal = segment(start, from)
+    start = to
+    return <span key={from}>{normal}<i>{segment(from, to)}</i></span>
+  })
+  return <>{parts}{segment(start, row.text.length)}</>
+}
+
+type ReadingProps = { scripture: Scripture | null; translation: Translation }
+
+export function Quotation({ block, scripture, translation }: ReadingProps & { block: VerseBlock }) {
+  if (!scripture) return <div className="pending" role="status">Загружаем стих…</div>
+  const verses = scripture.verses(block.ref)
+  const languages = translation === 'both' ? ['ru', 'en'] as const : [translation]
+  return <>{languages.map(language => {
+    let offset = 0
+    return <blockquote lang={language} key={language}>
+      <div className="reference"><BookOpen size={19} aria-hidden/>
+        {scripture.label(block.ref, language)}
+        <span>{language === 'ru' ? 'БКИ' : 'KJV'}</span>
+      </div>
+      <p data-edition={language}>{verses.map(pair => {
+        const row = pair[language]
+        const start = offset + (verses.length > 1 ? String(row.verse).length : 0)
+        offset = start + row.text.length + 1
+        return <span key={row.verse}>
+          {verses.length > 1 && <sup>{row.verse}</sup>}
+          <VerseText row={row} runs={block.emphasis?.[language]} offset={start}/>{' '}
+        </span>
+      })}</p>
+    </blockquote>
+  })}</>
+}
+
+export function Preview({ entry, close, ...reading }: ReadingProps & { entry: Entry; close: () => void }) {
+  const [visible, setVisible] = useState(true)
+  const timer = useRef<number | undefined>(undefined)
+  function show() {
+    setVisible(true)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setVisible(false), 2400)
+  }
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
+    const hide = () => setVisible(false)
+    show()
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', hide)
+    return () => {
+      window.clearTimeout(timer.current)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', hide)
+    }
+  }, [close])
+
+  return <main className="preview" onClick={show} onPointerMove={e => {
+    if (e.pointerType === 'mouse') show()
+  }}>
+    <button className={'round exit-preview' + (visible ? '' : ' fade')} title="Выйти из превью (Esc)"
+      aria-label="Выйти из превью" onClick={e => { e.stopPropagation(); close() }}>
+      <X size={21}/>
+    </button>
+    <article>
+      {entry.title.trim() && <h1>{entry.title}</h1>}
+      {entry.blocks.map(block => {
+        if (block.type === 'verse') return <div className="quote" style={appearanceStyle(block)} key={block.id}>
+          <Quotation block={block} {...reading}/>
+        </div>
+        if (!block.text.trim()) return null
+        const Tag = block.heading ? 'h2' : 'p'
+        return <Tag key={block.id} className={block.background ? 'painted' : undefined} style={appearanceStyle(block)}>
+          <FormattedText block={block}/>
+        </Tag>
+      })}
+      {isEmpty(entry) && <div className="preview-empty">
+        <p>Пока нет текста для чтения</p>
+        <button className="pill subtle" onClick={close}>Вернуться в редактор</button>
+      </div>}
+    </article>
+  </main>
+}

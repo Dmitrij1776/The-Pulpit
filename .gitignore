@@ -8,3 +8,15 @@
 bki.json
 bki-*.json
 bki-*.json.gz
+
+# Web app
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store
+
+# Local design artifacts
+/.impeccable/
+/src/assets/*.webp.json

@@ -11,9 +11,18 @@ export async function decodeBkiBytes(input) {
       !MAGIC.every((value, i) => bytes[i] === value)) {
     throw new Error('Unsupported BKI data bundle');
   }
-  const key = await crypto.subtle.importKey('raw', toBytes(BUNDLE_KEY), 'AES-GCM', false, ['decrypt']);
   const start = MAGIC.length + IV_LENGTH;
-  const compressed = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes.subarray(MAGIC.length,start),additionalData:MAGIC,tagLength:128}, key, bytes.subarray(start));
+  const iv = bytes.subarray(MAGIC.length, start);
+  const payload = bytes.subarray(start);
+  let compressed;
+  if (globalThis.crypto?.subtle) {
+    const key = await crypto.subtle.importKey('raw', toBytes(BUNDLE_KEY), 'AES-GCM', false, ['decrypt']);
+    compressed = await crypto.subtle.decrypt({name:'AES-GCM', iv, additionalData:MAGIC, tagLength:128}, key, payload);
+  } else {
+    // A phone opening a development server over LAN HTTP has no SubtleCrypto.
+    const { gcm } = await import('@noble/ciphers/aes.js');
+    compressed = gcm(toBytes(BUNDLE_KEY), iv, MAGIC).decrypt(payload);
+  }
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data = await new Response(stream).json();
   if (data.schema !== 1 || data.books?.length !== 66) throw new Error('Invalid BKI data');
