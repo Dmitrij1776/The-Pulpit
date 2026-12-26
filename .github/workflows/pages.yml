@@ -16,7 +16,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 Git objects; download the exact event commit.
+      - name: Fetch source archive
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \
+            --output "${RUNNER_TEMP}/source.tar.gz"
+          tar --extract --gzip --file "${RUNNER_TEMP}/source.tar.gz" --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
