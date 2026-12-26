@@ -60,7 +60,7 @@ export function Actions({ label, children }: { label: string; children: ReactNod
 
 const themes: [Theme, string][] = [['light', 'Светлая'], ['dark', 'Темная'], ['sepia', 'Сепия']]
 const translations: [Translation, string][] = [
-  ['ru', 'Русский БКИ'], ['en', 'Английский KJV'], ['both', 'БКИ и KJV под ним'],
+  ['ru', 'Русский'], ['en', 'Английский'], ['both', 'Русский + Английский'],
 ]
 
 type SettingsProps = {
