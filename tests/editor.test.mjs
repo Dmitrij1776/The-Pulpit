@@ -5,7 +5,7 @@ import { decodeBkiBytes } from '../src/bki.mjs'
 import { decodeKjv } from '../src/kjv.mjs'
 import { createParallelBible } from '../src/parallel.mjs'
 import { createScripture } from '../src/references.ts'
-import { insertPassage, newEntry, newText, readBackup, serialize } from '../src/library.ts'
+import { insertPassage, newEntry, newText, readBackup, serialize, resolvePreferences } from '../src/library.ts'
 
 const bytes = await readFile(new URL('../data/bki-2025.pulpit', import.meta.url))
 const ru = await decodeBkiBytes(bytes)
@@ -92,4 +92,14 @@ test('block styles and overlapping marks survive splitting, backups and deduplic
     const invalid = { ...entry, blocks: [{...before, ...bad}] }
     assert.throws(() => readBackup(serialize([invalid]), [], bible))
   }
+})
+
+test('initial theme follows device preference and saved choices take precedence', () => {
+  assert.deepEqual(resolvePreferences(null, true), { theme: 'dark', fontSize: 20, translation: 'ru' })
+  assert.deepEqual(resolvePreferences(null, false), { theme: 'light', fontSize: 20, translation: 'ru' })
+  for (const [theme, dark] of [['light', true], ['dark', false], ['sepia', true]]) {
+    const saved = { theme, fontSize: 24, translation: 'both' }
+    assert.deepEqual(resolvePreferences(saved, dark), saved)
+  }
+  assert.equal(resolvePreferences({ theme: 'invalid' }, true).theme, 'dark')
 })

@@ -33,6 +33,11 @@
   --ease: cubic-bezier(.16,.85,.28,1);
 }
 
+/* Match the device before React applies a saved or default theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; --bg: #11151f; --ink: #edf3ff; }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #11151f;

@@ -275,3 +275,22 @@ test('keyboard shortcut, undo, redo and splitting a styled paragraph', async ({p
   await expect(page.locator('blockquote p')).toContainText('ПАВЕЛ')
   await expect(page.locator('.text-input strong')).toHaveText('Мир вам')
 })
+
+test('initial theme follows device preference, manual selection persists', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await start(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#11151f')
+  await button(page, 'Настройки').click()
+  await expect(button(page, 'Темная')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Светлая').click()
+  await button(page, 'Закрыть').click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})
+
+test('first opening in light mode selects light', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await start(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})

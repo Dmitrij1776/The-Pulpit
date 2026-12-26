@@ -73,14 +73,24 @@ export function openLibrary() {
 }
 
 export const preferencesKey = 'kafedra.settings'
+export function resolvePreferences(data: unknown, systemDark: boolean): Preferences {
+  if (object(data) &&
+    (data.theme === 'light' || data.theme === 'dark' || data.theme === 'sepia') &&
+    (data.translation === 'ru' || data.translation === 'en' || data.translation === 'both') &&
+    typeof data.fontSize === 'number' && Number.isInteger(data.fontSize) &&
+    data.fontSize >= 16 && data.fontSize <= 36) {
+    return { theme: data.theme, translation: data.translation, fontSize: data.fontSize }
+  }
+  return { ...defaults, theme: systemDark ? 'dark' : 'light' }
+}
+
 export function preferences(): Preferences {
+  let data: unknown = null
   try {
-    const data = JSON.parse(localStorage.getItem(preferencesKey) || 'null')
-    if (data && ['light', 'dark', 'sepia'].includes(data.theme) &&
-      ['ru', 'en', 'both'].includes(data.translation) && Number.isInteger(data.fontSize) &&
-      data.fontSize >= 16 && data.fontSize <= 36) return data
+    data = JSON.parse(localStorage.getItem(preferencesKey) || 'null')
   } catch { /* Storage can be blocked in a private window. */ }
-  return defaults
+  const systemDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+  return resolvePreferences(data, systemDark)
 }
 
 export function serialize(entries: Entry[]) {
