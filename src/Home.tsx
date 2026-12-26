@@ -101,9 +101,9 @@ export function Home({ entries, scripture, translation, create, open, remove, se
       <CreateButton kind="sermon" create={create}/>
       <CreateButton kind="note" create={create}/>
     </div>
-    <section className="library" aria-label="Сохранённые записи">
+    <section className="library" aria-label="Сохраненные записи">
       <div className="library-head">
-        <h2>Сохранённые</h2>
+        <h2>Сохраненные</h2>
         <div className="filters" role="group" aria-label="Тип записи">
           {filters.map(([id, name]) => <button key={id} aria-pressed={filter === id}
             onClick={() => setFilter(id)}>{name}</button>)}

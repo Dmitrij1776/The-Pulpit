@@ -7,7 +7,7 @@ export type Preferences = { theme: Theme; fontSize: number; translation: Transla
 export const defaults: Preferences = { theme: 'light', fontSize: 20, translation: 'ru' }
 export type Kind = 'sermon' | 'note'
 export const colors = {
-  blue: 'Синий', violet: 'Фиолетовый', green: 'Зелёный', teal: 'Бирюзовый',
+  blue: 'Синий', violet: 'Фиолетовый', green: 'Зеленый', teal: 'Бирюзовый',
   amber: 'Янтарный', red: 'Красный', rose: 'Розовый',
 }
 export type Color = keyof typeof colors
@@ -147,7 +147,7 @@ function decodeBlock(block: unknown, scripture: Scripture): Block {
     if (typeof book !== 'string' || typeof chapter !== 'number' ||
         typeof first !== 'number' || typeof last !== 'number') return invalidFile()
     const ref = { book, chapter, first, last }
-    if (!scripture.isValid(ref)) throw new Error('В файле есть неверная ссылка на стих. Импорт отменён.')
+    if (!scripture.isValid(ref)) throw new Error('В файле есть неверная ссылка на стих. Импорт отменен.')
     const emphasis: VerseBlock['emphasis'] = {}
     if (block.emphasis !== undefined) {
       if (!object(block.emphasis)) return invalidFile()

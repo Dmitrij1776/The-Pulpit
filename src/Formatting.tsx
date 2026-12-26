@@ -6,8 +6,8 @@ import { colors, type Block, type Appearance, type TextBlock, type Color } from 
 export const formats = [
   { type: 'bold', tag: 'strong', bit: 1, title: 'Жирный', key: 'KeyB', Icon: Bold },
   { type: 'italic', tag: 'em', bit: 2, title: 'Курсив', key: 'KeyI', Icon: Italic },
-  { type: 'underline', tag: 'u', bit: 4, title: 'Подчёркнутый', key: 'KeyU', Icon: Underline },
-  { type: 'strike', tag: 's', bit: 8, title: 'Зачёркнутый', key: 'KeyX', Icon: Strikethrough },
+  { type: 'underline', tag: 'u', bit: 4, title: 'Подчеркнутый', key: 'KeyU', Icon: Underline },
+  { type: 'strike', tag: 's', bit: 8, title: 'Зачеркнутый', key: 'KeyX', Icon: Strikethrough },
 ] as const
 export type Format = typeof formats[number]['type']
 export type SelectionTools = { id: string; mask: number; toggle: (format: Format) => void }
