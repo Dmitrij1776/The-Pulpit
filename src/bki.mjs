@@ -35,7 +35,7 @@ export function loadBki(url = new URL('../data/bki-2025.pulpit', import.meta.url
 }
 const cache = new Map();
 
-function createBible(data) {
+export function createBible(data) {
   const byBook = new Map(data.books.flatMap(book => [[book.osis, book],[book.id,book]]));
   const bookList = Object.freeze(data.books.map(({id,osis,names,testament,chapters}) => Object.freeze({id,osis,names:Object.freeze({...names}),testament,chapters:chapters.length})));
   const getBook = book => byBook.get(book);
