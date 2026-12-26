@@ -1,0 +1,10 @@
+# Do not commit any unencrypted Bible source dumps.
+/private/
+*.sqlite
+*.sqlite3
+*.SQLite3
+*.db
+*.sql
+bki.json
+bki-*.json
+bki-*.json.gz
