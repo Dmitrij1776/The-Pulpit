@@ -77,11 +77,12 @@ export function Home({ entries, scripture, translation, create, open, remove, se
     if (filter !== 'all' && entry.kind !== filter) return false
     if (!searchTerm || entry.title.toLowerCase().includes(searchTerm)) return true
     return entry.blocks.some(b => {
-      if (b.type === 'text') return b.text.toLowerCase().includes(searchTerm)
+      if (b.type === 'text' && b.text.toLowerCase().includes(searchTerm)) return true
       if (!scripture) return false
-      return (['ru', 'en'] as const).some(l =>
-        scripture.label(b.ref, l).toLowerCase().includes(searchTerm) ||
-        scripture.verses(b.ref).some(pair => pair[l].text.toLowerCase().includes(searchTerm)))
+      const refs = b.type === 'verse' ? [b.ref] : (b.citations ?? []).map(c => c.ref)
+      return refs.some(ref => (['ru', 'en'] as const).some(l =>
+        scripture.label(ref, l).toLowerCase().includes(searchTerm) ||
+        scripture.verses(ref).some(pair => pair[l].text.toLowerCase().includes(searchTerm))))
     })
   }).sort((a, b) => b.updated - a.updated)
   function clearSearch() {

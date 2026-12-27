@@ -115,13 +115,31 @@ export function createScripture(bible: Bible) {
     return null
   }
 
+  // Inline references can be plain, parenthesized or bracketed, at the end
+  // of the text before the newly typed space. Never consume surrounding prose.
+  function identifyInline(line: string) {
+    if (!/\d\.?[)\]]?$/.test(line)) return null
+    const open = Math.max(line.lastIndexOf('('), line.lastIndexOf('['))
+    if (open >= 0) {
+      const tail = line.slice(open)
+      const close = tail[0] === '(' ? ')' : ']'
+      if (!tail.slice(1, -1).includes(close)) {
+        const ref = parse(tail.endsWith(close) ? tail : tail.slice(1))
+        if (ref) return { ref, start: open, valid: isValid(ref) }
+      }
+    }
+    const found = identify(line)
+    if (!found) return null
+    return { ...found, start: found.start > 0 && /[(\[]/.test(line[found.start - 1]) ? found.start - 1 : found.start }
+  }
+
   function label({ book, chapter, first, last }: Passage, lang: Edition = 'ru') {
     const name = bible.getVerse(book, chapter, first)?.[lang].bookName ?? book
     return name + ' ' + chapter + ':' + first + (first === last ? '' : '–' + last)
   }
 
   return {
-    parse, identify, isValid, label,
+    parse, identify, identifyInline, isValid, label,
     verses: ({ book, chapter, first, last }: Passage) => bible.getPassage(book, chapter, first, last),
   }
 }

@@ -14,7 +14,8 @@ export type Color = keyof typeof colors
 export type Appearance = { background?: Color; ink?: Color; scale?: number }
 // Offsets are UTF-16 indices in the plain text, like DOM selection offsets.
 export type Run = { from: number; to: number; mask: number }
-export type TextBlock = Appearance & { id: string; type: 'text'; text: string; heading: boolean; runs?: Run[] }
+export type Citation = { from: number; to: number; ref: Passage }
+export type TextBlock = Appearance & { id: string; type: 'text'; text: string; heading: boolean; runs?: Run[]; citations?: Citation[] }
 export type VerseBlock = Appearance & { id: string; type: 'verse'; ref: Passage; emphasis?: Partial<Record<Edition, Run[]>> }
 export type Block = TextBlock | VerseBlock
 export type Entry = {
@@ -76,10 +77,14 @@ export function insertPassage(block: TextBlock, start: number, end: number, ref:
     const to = Math.min(run.to - start, length)
     return from < to ? [{ from, to, mask: run.mask }] : []
   })
+  const cropCitations = (start: number, length: number) => block.citations?.flatMap(citation =>
+    citation.from >= start && citation.to <= start + length ?
+      [{ ...citation, from: citation.from - start, to: citation.to - start }] : [])
   return [
-    ...(before ? [{ ...block, text: before, runs: crop(0, before.length) }] : []),
+    ...(before ? [{ ...block, text: before, runs: crop(0, before.length), citations: cropCitations(0, before.length) }] : []),
     { id: newId(), type: 'verse', ref, ...(!before ? look : {}) },
-    { ...newText(after), ...(after ? look : {}), runs: crop(block.text.length - after.length, after.length) },
+    { ...newText(after), ...(after ? look : {}), runs: crop(block.text.length - after.length, after.length),
+      citations: cropCitations(block.text.length - after.length, after.length) },
   ]
 }
 
@@ -170,7 +175,24 @@ function decodeBlock(block: unknown, scripture: Scripture): Block {
   }
   if (block.type === 'text' && typeof block.text === 'string') {
     const runs = decodeRuns(block.runs, block.text.length)
-    return { ...newText(block.text), ...appearance, heading: block.heading === true, runs }
+    const citations: Citation[] = []
+    if (block.citations !== undefined && !Array.isArray(block.citations)) return invalidFile()
+    let end = 0
+    for (const citation of block.citations ?? []) {
+      if (!object(citation) || !object(citation.ref)) return invalidFile()
+      const { from, to } = citation
+      const { book, chapter, first, last } = citation.ref
+      if (typeof from !== 'number' || typeof to !== 'number' || !Number.isInteger(from) ||
+          !Number.isInteger(to) || from < end || to <= from || to > block.text.length ||
+          typeof book !== 'string' || typeof chapter !== 'number' ||
+          typeof first !== 'number' || typeof last !== 'number') return invalidFile()
+      const ref = { book, chapter, first, last }
+      const label = block.text.slice(from, to)
+      if (!scripture.isValid(ref) || !['ru', 'en'].some(lang => label === '(' + scripture.label(ref, lang as Edition) + ')')) return invalidFile()
+      citations.push({ from, to, ref })
+      end = to
+    }
+    return { ...newText(block.text), ...appearance, heading: block.heading === true, runs, citations }
   }
   if (block.type === 'verse' && object(block.ref)) {
     const { book, chapter, first, last } = block.ref
@@ -196,7 +218,8 @@ function decodeBlock(block: unknown, scripture: Scripture): Block {
 function contentKey({ kind, title, blocks }: Entry) {
   return JSON.stringify([kind, title, blocks.map(b => [
     b.background, b.ink, b.scale ?? 100, b.type === 'text' ?
-      [b.text, b.heading, b.runs?.map(r => [r.from, r.to, r.mask]) ?? []] :
+      [b.text, b.heading, b.runs?.map(r => [r.from, r.to, r.mask]) ?? [],
+        b.citations?.map(c => [c.from, c.to, c.ref.book, c.ref.chapter, c.ref.first, c.ref.last]) ?? []] :
       [b.ref.book, b.ref.chapter, b.ref.first, b.ref.last, b.emphasis?.ru ?? [], b.emphasis?.en ?? []],
   ])])
 }

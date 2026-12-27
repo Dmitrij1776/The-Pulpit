@@ -177,7 +177,7 @@ export function Editor({ entry, prefs, scripture, onChange, saveError, saving, h
         </DndContext>
       </div>
       {!blocks.some(b => b.type === 'verse') && <p className="hint">
-        Введите <strong>1 Кор 1:1</strong> или <strong>John 3:16</strong> и нажмите <kbd>Enter</kbd>, чтобы вставить стих.
+        Введите <strong>1 Кор 1:1</strong> или <strong>John 3:16</strong> и нажмите <kbd>Enter</kbd> для отдельного блока или <kbd>Пробел</kbd> для ссылки внутри текста.
       </p>}
     </div>
   </main>

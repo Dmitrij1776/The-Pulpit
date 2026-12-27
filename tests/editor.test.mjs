@@ -118,3 +118,35 @@ test('dash followed by space becomes a bullet only on an edited line', () => {
   assert.equal(transform('- Старый\nтекст', '- Старый\nтексты'), '- Старый\nтексты')
   assert.equal(transform('• Уже', '• Уже'), '• Уже')
 })
+
+test('inline reference detection preserves prose and supports brackets and ranges', () => {
+  const expected = { book: '2Cor', chapter: 1, first: 1, last: 1 }
+  for (const address of ['2 Кор 1:1', '(2 Коринфянам 1:1)', '(2 Кор 1:1', '[2 Кор 1:1]', '2 Cor 1:1']) {
+    const line = 'Начало текста ' + address
+    const result = bible.identifyInline(line)
+    assert.deepEqual(result?.ref, expected, address)
+    assert.equal(result.start, 'Начало текста '.length)
+    assert.equal(result.valid, true)
+  }
+  assert.equal(bible.identifyInline('Ин 3:16–18').ref.last, 18)
+  for (const text of ['В 10:30', 'Ин 3:999', 'Ин 3:18–16', '1 Кор 1:1 и далее']) {
+    assert.ok(!bible.identifyInline(text)?.valid, text)
+  }
+})
+
+test('inline citation coordinates survive backups, deduplication and splitting', () => {
+  const ref = bible.parse('2 Кор 1:1')
+  const label = '(' + bible.label(ref) + ')'
+  const text = 'До ' + label + ' после\nИн 3:16\n' + label
+  const first = text.indexOf(label), second = text.lastIndexOf(label)
+  const block = { ...newText(text), citations: [{ from: first, to: first + label.length, ref }, { from: second, to: second + label.length, ref }] }
+  const entry = { ...newEntry('note'), updated: Date.now(), blocks: [block] }
+  const [copy] = readBackup(serialize([entry]), [], bible)
+  assert.deepEqual(copy.blocks[0].citations, block.citations)
+  assert.deepEqual(readBackup(serialize([entry]), [copy], bible), [])
+  const split = insertPassage(block, text.indexOf('Ин 3:16'), text.indexOf('Ин 3:16') + 7, bible.parse('Ин 3:16'))
+  assert.deepEqual(split[0].citations, [block.citations[0]])
+  assert.deepEqual(split[2].citations, [{ from: 0, to: label.length, ref }])
+  const damaged = { ...entry, blocks: [{ ...block, citations: [{ from: first, to: first + label.length, ref: bible.parse('Ин 3:16') }] }] }
+  assert.throws(() => readBackup(serialize([damaged]), [], bible))
+})

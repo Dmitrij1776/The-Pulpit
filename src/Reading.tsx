@@ -1,8 +1,10 @@
 import { FormattedText, appearanceStyle } from './Formatting.tsx'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BookOpen, X } from 'lucide-react'
-import { isEmpty, type Entry, type Translation, type Run, type VerseBlock } from './library.ts'
-import type { Scripture, Verse } from './references.ts'
+import { isEmpty, type Entry, type Translation, type Run, type VerseBlock, type TextBlock } from './library.ts'
+import { Modal } from './controls.tsx'
+import type { Scripture, Verse, Passage } from './references.ts'
 
 function VerseText({ row, runs, offset }: { row: Verse; runs?: Run[]; offset: number }) {
   function segment(start: number, end: number) {
@@ -51,6 +53,34 @@ export function Quotation({ block, scripture, translation }: ReadingProps & { bl
   })}</>
 }
 
+export function CitationDialog({ refValue, scripture, translation, close }: ReadingProps & { refValue: Passage; close: () => void }) {
+  const title = scripture?.label(refValue, translation === 'en' ? 'en' : 'ru') ?? 'Ссылка на стих'
+  return createPortal(<Modal title={title} close={close}>
+    <div className="citation-reading quote">
+      <Quotation block={{ id: 'inline', type: 'verse', ref: refValue }} scripture={scripture} translation={translation}/>
+    </div>
+  </Modal>, document.body)
+}
+
+function CitedText({ block, scripture, translation }: ReadingProps & { block: TextBlock }) {
+  const [opened, setOpened] = useState<Passage | null>(null)
+  function segment(from: number, to: number) {
+    return <FormattedText block={{ text: block.text.slice(from, to), runs: block.runs?.flatMap(run => {
+      const start = Math.max(run.from, from), end = Math.min(run.to, to)
+      return start < end ? [{ from: start - from, to: end - from, mask: run.mask }] : []
+    }) }}/>
+  }
+  let pos = 0
+  const parts = block.citations?.map(({ from, to, ref }) => {
+    const prefix = segment(pos, from)
+    pos = to
+    return <span key={from}>{prefix}<button type="button" className="inline-citation" aria-haspopup="dialog"
+      onClick={e => { e.stopPropagation(); setOpened(ref) }}>{segment(from, to)}</button></span>
+  })
+  return <>{parts}{segment(pos, block.text.length)}{opened &&
+    <CitationDialog refValue={opened} scripture={scripture} translation={translation} close={() => setOpened(null)}/>}</>
+}
+
 export function Preview({ entry, close, ...reading }: ReadingProps & { entry: Entry; close: () => void }) {
   const [visible, setVisible] = useState(true)
   const timer = useRef<number | undefined>(undefined)
@@ -60,7 +90,7 @@ export function Preview({ entry, close, ...reading }: ReadingProps & { entry: En
     timer.current = window.setTimeout(() => setVisible(false), 2400)
   }
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) close() }
     const hide = () => setVisible(false)
     show()
     window.addEventListener('keydown', onKey)
@@ -88,7 +118,7 @@ export function Preview({ entry, close, ...reading }: ReadingProps & { entry: En
         if (!block.text.trim()) return null
         const Tag = block.heading ? 'h2' : 'p'
         return <Tag key={block.id} className={block.background ? 'painted' : undefined} style={appearanceStyle(block)}>
-          <FormattedText block={block}/>
+          <CitedText block={block} {...reading}/>
         </Tag>
       })}
       {isEmpty(entry) && <div className="preview-empty">

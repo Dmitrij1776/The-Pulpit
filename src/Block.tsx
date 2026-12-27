@@ -55,7 +55,7 @@ export function SortableBlock({ block, scripture, count, index, move, remove, re
       title="Перетащите блок или нажмите пробел и используйте стрелки">
       <GripVertical size={21}/></button>
     <div className="block-body">
-      {text ? <RichInput select={select} block={block} count={count} index={index} scripture={scripture} replace={replace}/>
+      {text ? <RichInput select={select} block={block} count={count} index={index} scripture={scripture} translation={translation} replace={replace}/>
         : <SelectableQuote active={active} block={block} select={select} replace={replace}
           scripture={scripture} translation={translation}/>}
     </div>
