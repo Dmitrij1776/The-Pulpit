@@ -3,40 +3,54 @@ import { BookOpen, Download, FileUp, NotebookPen, Plus, Search, Trash2, X } from
 import { Actions, Modal, PreferencesButton } from './controls.tsx'
 import { displayTitle, download, kindName, type Entry, type Kind, type Translation } from './library.ts'
 import type { Scripture } from './references.ts'
-import book from './assets/sermon.webp'
-import notebook from './assets/note.webp'
 import empty from './assets/empty.webp'
 
-function Waves({ kind }: { kind: Kind }) {
-  const id = 'wave-' + kind
-  return <svg className="waves" viewBox="0 0 540 240" fill="none" preserveAspectRatio="none" aria-hidden="true">
+// A single luminous object per action, with soft material shading and defined edges.
+function CreateArtwork({ kind }: { kind: Kind }) {
+  const id = 'create-art-' + kind
+  return <svg className="object" viewBox="0 0 180 152" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-        <stop stopColor="white" stopOpacity="0" />
-        <stop offset=".56" stopColor="white" stopOpacity=".52" />
-        <stop offset="1" stopColor="white" stopOpacity=".28" />
+      <linearGradient id={id + '-face'} x1=".2" y1="0" x2=".8" y2="1">
+        <stop stopColor="var(--art-light)"/>
+        <stop offset=".52" stopColor="var(--art-mid)"/>
+        <stop offset="1" stopColor="var(--art-low)"/>
       </linearGradient>
-      <linearGradient id={id + '-deep'} x1="0" y1="0" x2=".95" y2=".38">
-        <stop stopColor="currentColor" stopOpacity="0" />
-        <stop offset=".72" stopColor="currentColor" stopOpacity=".18" />
-        <stop offset="1" stopColor="currentColor" stopOpacity=".32" />
+      <linearGradient id={id + '-rim'} x1="0" y1="0" x2=".8" y2="1">
+        <stop stopColor="var(--art-rim)"/>
+        <stop offset=".52" stopColor="var(--art-rim)" stopOpacity=".62"/>
+        <stop offset="1" stopColor="var(--art-low)"/>
+      </linearGradient>
+      <linearGradient id={id + '-shade'} x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="var(--art-mark)" stopOpacity=".3"/>
+        <stop offset="1" stopColor="var(--art-mark)" stopOpacity=".77"/>
+      </linearGradient>
+      <linearGradient id={id + '-edge'} x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor="var(--art-rim)" stopOpacity=".95"/>
+        <stop offset="1" stopColor="var(--art-mark)" stopOpacity=".2"/>
       </linearGradient>
     </defs>
-    <path d="M75 240C324 150 372 248 550 16V250H75Z" fill={'url(#' + id + '-deep)'}/>
-    <path d="M0 221C191 111 282 390 563 43V260H0Z" fill={'url(#' + id + ')'}/>
-    <path d="M-25 173C130 92 238 349 575 134L570 280H-25Z" fill={'url(#' + id + '-deep)'}/>
-    <path d="M-25 173C130 92 238 349 575 134" stroke={'url(#' + id + ')'} strokeWidth="1.7"/>
-    <path d="M70 281C251 256 289 121 568 155V280Z" fill={'url(#' + id + ')'} opacity=".55"/>
-    <path d="M70 281C251 256 289 121 568 155" stroke={'url(#' + id + ')'} strokeWidth="1.5"/>
+    {kind === 'sermon' ? <>
+      <path d="M22 40Q22 28 35 27Q66 24 90 43Q114 24 145 27Q158 28 158 40V111Q158 120 148 120Q115 119 90 133Q65 119 32 120Q22 120 22 111Z" fill={`url(#${id}-shade)`}/>
+      <path d="M20 31Q20 21 32 20Q66 17 90 37Q114 17 148 20Q160 21 160 31V105Q160 113 150 113Q115 111 90 126Q65 111 30 113Q20 113 20 105Z" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7" strokeLinejoin="round"/>
+      <path d="M90 39V122" fill="none" stroke={`url(#${id}-edge)`} strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M40 43Q61 44 75 54M40 57Q59 58 75 68M40 71Q59 72 69 79M105 54Q119 44 140 43M105 68Q121 58 140 57M105 82Q121 72 135 72" fill="none" stroke="var(--art-mark)" strokeOpacity=".6" strokeWidth="3.8" strokeLinecap="round"/>
+    </> : <>
+      <rect x="39" y="18" width="94" height="113" rx="20" fill={`url(#${id}-shade)`} transform="translate(0 5)"/>
+      <rect x="38" y="16" width="94" height="113" rx="20" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7"/>
+      <path d="M57 43H108M57 58H101M57 73H86" fill="none" stroke="var(--art-mark)" strokeOpacity=".64" strokeWidth="4.6" strokeLinecap="round"/>
+      <g transform="translate(116 91) rotate(37)">
+        <path d="M-9-33Q-9-41 0-41Q9-41 9-33V27L0 40L-9 27Z" fill={`url(#${id}-shade)`} stroke={`url(#${id}-rim)`} strokeWidth="1.5" strokeLinejoin="round"/>
+        <path d="M-7 26H7L0 37Z" fill="var(--art-light)"/>
+        <path d="M-6-30H6" stroke="var(--art-rim)" strokeWidth="1.8" strokeLinecap="round"/>
+      </g>
+    </>}
   </svg>
 }
 
 function CreateButton({ kind, create }: { kind: Kind; create: (kind: Kind) => void }) {
   const sermon = kind === 'sermon'
   return <button className={'create ' + kind} onClick={() => create(kind)}>
-    <Waves kind={kind}/>
-    <span className="bubble b1"/><span className="bubble b2"/><span className="bubble b3"/>
-    <img alt="" draggable="false" className="object" src={sermon ? book : notebook} />
+    <CreateArtwork kind={kind}/>
     <span className="create-plus"><Plus aria-hidden size={27} strokeWidth={2.2}/></span>
     <span className="create-name">Создать<br/>{sermon ? 'проповедь' : 'заметку'}</span>
   </button>

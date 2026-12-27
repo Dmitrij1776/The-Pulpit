@@ -187,18 +187,26 @@ svg { flex-shrink: 0 }
 .sermon {
   --accent: var(--blue);
   --type-bg: var(--blue-bg);
-  --wave: #4ea6ff;
+  --art-light: #fff;
+  --art-mid: #f0f8ff;
+  --art-low: #a7d2f7;
+  --art-rim: #fff;
+  --art-mark: #5086c6;
   --art-shadow: #3582eb48;
   --hero-ink: #133263;
-  --gradient: linear-gradient(113deg, #e1f3ff 4%, #c7e9ff 49%, #9fccff 100%);
+  --gradient: radial-gradient(ellipse at 86% 16%, #f5fbffb0 0%, transparent 58%), linear-gradient(128deg, #e0efff, #a9d2fa);
 }
 .note {
   --accent: var(--violet);
   --type-bg: var(--violet-bg);
-  --wave: #a680fa;
+  --art-light: #fff;
+  --art-mid: #faf4ff;
+  --art-low: #c9b4f7;
+  --art-rim: #fff;
+  --art-mark: #9067cf;
   --art-shadow: #8f59d93b;
   --hero-ink: #392562;
-  --gradient: linear-gradient(112deg, #f1ebff 4%, #e6dcff 46%, #ceb6ff 100%);
+  --gradient: radial-gradient(ellipse at 86% 16%, #fdfaffba 0%, transparent 58%), linear-gradient(128deg, #f2eaff, #d0baf7);
 }
 .create {
   position: relative;
@@ -236,69 +244,49 @@ svg { flex-shrink: 0 }
   box-shadow: 0 5px 14px -7px var(--art-shadow), inset 0 1px 1px white;
 }
 .create-plus svg { stroke-width: 2.1 }
-.waves {
-  position: absolute;
-  color: var(--wave);
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  z-index: -3;
-}
 .object {
   position: absolute;
-  width: 49%;
-  right: 4.3%;
-  top: 50.5%;
+  width: 43%;
+  max-width: 220px;
+  right: 6%;
+  top: 50%;
   transform: translateY(-50%);
-  transition: transform .42s var(--ease);
-  filter: drop-shadow(0 12px 12px var(--art-shadow));
+  transition: transform .42s var(--ease), filter .24s var(--ease);
+  filter: drop-shadow(0 8px 11px var(--art-shadow));
   z-index: -1;
   pointer-events: none;
 }
-.note .object { width: 39.5%; right: 8.6%; top: 49.5% }
-.bubble {
-  position: absolute;
-  display: block;
-  z-index: -2;
-  width: 20px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 27% 19%, white 0%, #fff8 8%, #fff0 40%),
-    radial-gradient(circle at 70% 76%, #ffffffe0, #ffffff17 38%, transparent 68%),
-    linear-gradient(140deg, #ffffff5c, transparent 57%, #fff6);
-  box-shadow: inset 1px 1px 1px #fffa, inset -2px -3px 4px var(--art-shadow), 0 4px 8px var(--art-shadow);
-}
-.b1 { top: 18%; left: 43.5%; width: 4.6% }
-.b2 { left: 41%; top: 38%; width: 2.3% }
-.b3 { bottom: 11%; right: 6%; width: 6.5% }
-.note .b1 { width: 5.2%; top: 21%; left: 43% }
-.note .b2 { top: 12%; left: 51%; width: 2.4% }
-.note .b3 { right: 7%; bottom: 19%; width: 4% }
 
 [data-theme=dark] .create {
   --hero-ink: #f0f5ff;
   --art-shadow: #010a283d;
   box-shadow: inset 0 1px 1px #ffffff26;
 }
-[data-theme=dark] .sermon { --gradient: linear-gradient(110deg, #1f395d, #255084 56%, #336cb1) }
-[data-theme=dark] .note { --gradient: linear-gradient(110deg, #332854, #493372 56%, #6946a6) }
-[data-theme=dark] .waves, [data-theme=dark] .bubble { opacity: .47 }
+[data-theme=dark] .sermon {
+  --gradient: radial-gradient(ellipse at 88% 20%, #527eaa45, transparent 63%), linear-gradient(128deg, #203859, #294e7a);
+  --art-light: #d3ecff; --art-mid: #aacdee; --art-low: #628dbd;
+  --art-rim: #e3f3ff; --art-mark: #365a88;
+}
+[data-theme=dark] .note {
+  --gradient: radial-gradient(ellipse at 88% 20%, #8566b845, transparent 63%), linear-gradient(128deg, #35284d, #553d80);
+  --art-light: #ebdcff; --art-mid: #cab7e9; --art-low: #8e6abd;
+  --art-rim: #f4eaff; --art-mark: #5b408c;
+}
 [data-theme=dark] .create-plus { background: #10152880; box-shadow: inset 0 1px 1px #ffffff29 }
-[data-theme=dark] .object { filter: brightness(.87) drop-shadow(0 13px 15px var(--art-shadow)) }
 [data-theme=sepia] .sermon {
   --hero-ink: #593915;
   --gradient: linear-gradient(110deg, #fff4d9, #f6d698);
-  --wave: #d3a046;
+  --art-light: #fffdf6; --art-mid: #fff0d6; --art-low: #dfb475;
+  --art-rim: #fffbee; --art-mark: #a57539;
   --art-shadow: #b2782d42;
 }
 [data-theme=sepia] .note {
   --hero-ink: #64322c;
   --gradient: linear-gradient(110deg, #f9e8d8, #f0bfab);
-  --wave: #d08452;
+  --art-light: #fff9f4; --art-mid: #f9e5d7; --art-low: #d89c86;
+  --art-rim: #fff9f5; --art-mark: #ac6e59;
   --art-shadow: #bc61433d;
 }
-[data-theme=sepia] .object { filter: sepia(.92) drop-shadow(0 13px 15px var(--art-shadow)) }
-[data-theme=sepia] .note .object { filter: sepia(.88) hue-rotate(-30deg) drop-shadow(0 13px 15px var(--art-shadow)) }
 [data-theme=sepia] .home-header img { filter: sepia(.96) }
 [data-theme=sepia] .empty-art { filter: sepia(1) saturate(.88) brightness(.87) }
 
@@ -673,7 +661,7 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .pill:hover:not(:disabled), .add-block:hover { filter: brightness(.97); box-shadow: var(--float) }
   .filters button:hover, .entry:hover strong, .translations button:hover { color: var(--blue) }
   .create:hover { transform: translateY(-3px); box-shadow: 0 16px 35px -20px var(--art-shadow), inset 0 1px 2px #ffffffc9 }
-  .create:hover .object { transform: translateY(-52%) rotate(-2deg) }
+  .create:hover .object { transform: translateY(-52%); filter: drop-shadow(0 10px 13px var(--art-shadow)); }
   .entry:active:not(:disabled) { transform: scale(.995) }
 }
 .create:active:not(:disabled) { transform: translateY(1px) scale(.989) }
@@ -682,8 +670,7 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .home { padding: 28px 0 32px }
   .home-header { margin-bottom: 24px }
   .create { min-height: 204px; aspect-ratio: 2.4; padding-block: 5.4% }
-  .object { width: 47% }
-  .note .object { width: 37% }
+  .object { width: 42% }
   .library { margin-top: 30px }
   .library-head { margin-bottom: 16px }
   .empty { padding: 24px; min-height: 284px }
@@ -722,11 +709,7 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .create-name { font-size: 1.42rem; line-height: 1.12; letter-spacing: -.03em }
   .create-plus { position: absolute; top: 16px; left: 16px; width: 34px; height: 34px }
   .create-plus svg { width: 21px; height: 21px }
-  .object { top: 36%; width: 67%; right: 9% }
-  .note .object { top: 35%; width: 52%; right: 14% }
-  .b1, .note .b1 { top: 12%; left: 38%; width: 5.5% }
-  .b2, .note .b2 { top: 49%; left: 14%; width: 5% }
-  .b3, .note .b3 { right: 7%; bottom: 30%; width: 8% }
+  .object { top: 39%; width: 68%; right: 16%; max-width: 155px }
   .library { margin-top: 30px }
   h2 { font-size: 1.37rem }
   .library-head { margin: 0 0 16px }
@@ -782,10 +765,7 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .new-actions { gap: 12px }
   .create { min-height: 210px; aspect-ratio: .94; padding: 16px 16px 20px }
   .create-name { font-size: 1.295rem }
-  .object { width: 74%; right: 7%; top: 39% }
-  .note .object { width: 58%; right: 12%; top: 38% }
-  .b2 { left: 10% }
-  .b3 { bottom: 32% }
+  .object { width: 72%; right: 14%; top: 40% }
   .back { font-size: 0; width: 44px; margin: 0 0 0 -7px }
   .back span { display: none }
   .editor-bar .tools { gap: 7px }
