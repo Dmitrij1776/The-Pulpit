@@ -537,7 +537,8 @@ blockquote + blockquote {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 2px;
+  --stopwatch-button: 40px;
+  gap: 0;
   padding: 4px 5px 4px 13px;
   border: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
   border-radius: 999px;
@@ -572,13 +573,37 @@ blockquote + blockquote {
 .stopwatch-control {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: var(--stopwatch-button);
+  height: var(--stopwatch-button);
+  flex: 0 0 var(--stopwatch-button);
   border-radius: 50%;
   color: var(--muted);
   transition: color .18s, background .18s, transform .2s var(--ease);
 }
+.stopwatch-extra {
+  flex: 0 0 auto;
+  inline-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: inline-size .32s var(--ease), opacity .18s ease;
+}
+.stopwatch-extra-inner {
+  display: flex;
+  gap: 2px;
+  inline-size: calc(2 * var(--stopwatch-button) + 4px);
+  padding-inline-start: 2px;
+  transform: translateX(-8px);
+  transition: transform .32s var(--ease);
+}
+.sermon-stopwatch[data-phase="paused"] .stopwatch-extra {
+  inline-size: calc(2 * var(--stopwatch-button) + 4px);
+  opacity: 1;
+  pointer-events: auto;
+  transition: inline-size .38s var(--ease), opacity .23s ease .06s;
+}
+.sermon-stopwatch[data-phase="paused"] .stopwatch-extra-inner { transform: translateX(0) }
+.stopwatch-extra .stopwatch-control:focus-visible { outline-offset: -3px }
 .stopwatch-toggle {
   color: var(--blue);
   background: linear-gradient(150deg,
@@ -848,7 +873,7 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
 }
 @media (max-width: 430px) {
   .sermon-stopwatch { left: max(12px, env(safe-area-inset-left)); transform: none; padding-left: 10px; }
-  .stopwatch-control { width: 38px; height: 38px; flex-basis: 38px; }
+  .sermon-stopwatch { --stopwatch-button: 38px; }
 }
 @media (max-width: 370px) {
   .shell, .workspace { width: calc(100% - 28px) }
