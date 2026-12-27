@@ -47,9 +47,12 @@ export function SortableBlock({ block, scripture, count, index, move, remove, re
     useSortable({ id: block.id })
   const [edit, setEdit] = useState(false)
   const text = block.type === 'text'
+  // Sortable provides scale ratios for differently sized targets. Reorder only
+  // on the vertical axis; never stretch the card, its type, or the controls.
+  const position = transform ? { ...transform, x: 0 } : null
   return <div ref={setNodeRef} className={'block ' + (text ? 'prose' : 'quote') + (isDragging ? ' dragging' : '')}
     onPointerDown={activate} onFocus={activate} data-active={active}
-    style={{ ...appearanceStyle(block), transform: CSS.Transform.toString(transform), transition }} data-block={block.id}>
+    style={{ ...appearanceStyle(block), transform: CSS.Translate.toString(position), transition }} data-block={block.id}>
     <button className="round handle" ref={setActivatorNodeRef}
       {...attributes} {...listeners} aria-label={'Переместить блок ' + (index + 1)}
       title="Перетащите блок или нажмите пробел и используйте стрелки">

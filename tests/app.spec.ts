@@ -81,6 +81,17 @@ test('drag a verse by its handle', async ({ page }, info) => {
   await insert(page, 'Мф 5:14')
   await lastInput(page).fill('Вступление')
   await page.waitForTimeout(360)
+  const source = (await page.locator('.block').first().boundingBox())!
+  async function checkDragging() {
+    const active = page.locator('.block.dragging')
+    await expect(active).toBeVisible()
+    const moving = (await active.boundingBox())!
+    expect(Math.abs(moving.width - source.width)).toBeLessThan(1)
+    expect(Math.abs(moving.height - source.height)).toBeLessThan(1)
+    expect(Math.abs(moving.x - source.x)).toBeLessThan(1)
+    await expect(active).toHaveCSS('opacity', '1')
+    await expect(page.locator('.add-block').first()).toBeHidden()
+  }
   const rect = await page.locator('.handle').first().boundingBox()
   const dest = await page.locator('.block').last().boundingBox()
   const x = rect!.x + 16
@@ -94,14 +105,17 @@ test('drag a verse by its handle', async ({ page }, info) => {
         touchPoints: [{ x, y: y + i * distance / 14 }],
       })
     }
+    await checkDragging()
     await devtools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   } else {
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x, y + distance, { steps: 14 })
+    await page.mouse.move(x + 24, y + distance, { steps: 14 })
+    await checkDragging()
     await page.mouse.up()
   }
   await expect(page.locator('.block').last()).toContainText('Матфей 5:14')
+  await expect(page.locator('.add-block').first()).toBeVisible()
 })
 
 test('change text size, switch editions and themes offline', async ({ page, context }) => {

@@ -456,7 +456,13 @@ time { font-variant-numeric: tabular-nums }
   z-index: 4;
   cursor: grabbing;
   box-shadow: 0 20px 50px #1228502c;
-  opacity: .94;
+  opacity: 1;
+}
+.blocks:has(.block.dragging) .add-block { visibility: hidden; pointer-events: none }
+.editor:has(.block.dragging) .editor-bar {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .block.dragging .handle { cursor: grabbing }
 .block-body { padding-block: 5px }
