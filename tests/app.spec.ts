@@ -376,6 +376,11 @@ test('sermon stopwatch is pinned during reading, pauses, stops and resets; notes
   const timer = page.locator('.sermon-stopwatch')
   const display = timer.locator('.stopwatch-display')
   await expect(display).toHaveText('00:00')
+  const progress = page.getByRole('progressbar', { name: 'Прогресс чтения проповеди' })
+  await expect(progress).toHaveAttribute('aria-valuenow', '0')
+  const progressBox = (await progress.boundingBox())!
+  const contentBox = (await page.locator('.preview article').boundingBox())!
+  expect(progressBox.x + progressBox.width).toBeLessThan(contentBox.x)
   const extra = timer.locator('.stopwatch-extra')
   await expect(extra).toHaveCSS('inline-size', '0px')
   await expect(button(page, 'Остановить секундомер')).toHaveCount(0)
@@ -389,6 +394,7 @@ test('sermon stopwatch is pinned during reading, pauses, stops and resets; notes
   const initialY = (await timer.boundingBox())!.y
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect(timer).toBeVisible()
+  await expect(progress).toHaveAttribute('aria-valuenow', '100')
   expect(Math.abs((await timer.boundingBox())!.y - initialY)).toBeLessThan(1)
   await page.waitForTimeout(1100)
   await expect(display).toHaveText(paused!)
@@ -412,4 +418,5 @@ test('sermon stopwatch is pinned during reading, pauses, stops and resets; notes
   await button(page, 'Превью').click()
   await expect(page.locator('.preview')).toBeVisible()
   await expect(timer).toHaveCount(0)
+  await expect(progress).toHaveCount(0)
 })

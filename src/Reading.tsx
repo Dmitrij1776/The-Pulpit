@@ -6,6 +6,7 @@ import { isEmpty, type Entry, type Translation, type Run, type VerseBlock, type 
 import { Modal } from './controls.tsx'
 import type { Scripture, Verse, Passage } from './references.ts'
 import { SermonStopwatch } from './SermonStopwatch.tsx'
+import { SermonProgress } from './SermonProgress.tsx'
 import type { StopwatchAction, StopwatchState } from './stopwatch.ts'
 
 function VerseText({ row, runs, offset }: { row: Verse; runs?: Run[]; offset: number }) {
@@ -87,6 +88,7 @@ export function Preview({ entry, close, stopwatch, onStopwatchAction, ...reading
   entry: Entry; close: () => void; stopwatch: StopwatchState; onStopwatchAction: (action: StopwatchAction) => void
 }) {
   const [visible, setVisible] = useState(true)
+  const article = useRef<HTMLElement>(null)
   const timer = useRef<number | undefined>(undefined)
   function show() {
     setVisible(true)
@@ -113,8 +115,11 @@ export function Preview({ entry, close, stopwatch, onStopwatchAction, ...reading
       aria-label="Выйти из превью" onClick={e => { e.stopPropagation(); close() }}>
       <X size={21}/>
     </button>
-    {entry.kind === 'sermon' && <SermonStopwatch state={stopwatch} onAction={onStopwatchAction}/>}
-    <article>
+    {entry.kind === 'sermon' && <>
+      <SermonStopwatch state={stopwatch} onAction={onStopwatchAction}/>
+      {!isEmpty(entry) && <SermonProgress article={article}/>}
+    </>}
+    <article ref={article}>
       {entry.title.trim() && <h1>{entry.title}</h1>}
       {entry.blocks.map(block => {
         if (block.type === 'verse') return <div className="quote" style={appearanceStyle(block)} key={block.id}>
