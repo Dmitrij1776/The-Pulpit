@@ -5,6 +5,8 @@ import { BookOpen, X } from 'lucide-react'
 import { isEmpty, type Entry, type Translation, type Run, type VerseBlock, type TextBlock } from './library.ts'
 import { Modal } from './controls.tsx'
 import type { Scripture, Verse, Passage } from './references.ts'
+import { SermonStopwatch } from './SermonStopwatch.tsx'
+import type { StopwatchAction, StopwatchState } from './stopwatch.ts'
 
 function VerseText({ row, runs, offset }: { row: Verse; runs?: Run[]; offset: number }) {
   function segment(start: number, end: number) {
@@ -81,7 +83,9 @@ function CitedText({ block, scripture, translation }: ReadingProps & { block: Te
     <CitationDialog refValue={opened} scripture={scripture} translation={translation} close={() => setOpened(null)}/>}</>
 }
 
-export function Preview({ entry, close, ...reading }: ReadingProps & { entry: Entry; close: () => void }) {
+export function Preview({ entry, close, stopwatch, onStopwatchAction, ...reading }: ReadingProps & {
+  entry: Entry; close: () => void; stopwatch: StopwatchState; onStopwatchAction: (action: StopwatchAction) => void
+}) {
   const [visible, setVisible] = useState(true)
   const timer = useRef<number | undefined>(undefined)
   function show() {
@@ -102,13 +106,14 @@ export function Preview({ entry, close, ...reading }: ReadingProps & { entry: En
     }
   }, [close])
 
-  return <main className="preview" onClick={show} onPointerMove={e => {
+  return <main className={'preview' + (entry.kind === 'sermon' ? ' preview-sermon' : '')} onClick={show} onPointerMove={e => {
     if (e.pointerType === 'mouse') show()
   }}>
     <button className={'round exit-preview' + (visible ? '' : ' fade')} title="Выйти из превью (Esc)"
       aria-label="Выйти из превью" onClick={e => { e.stopPropagation(); close() }}>
       <X size={21}/>
     </button>
+    {entry.kind === 'sermon' && <SermonStopwatch state={stopwatch} onAction={onStopwatchAction}/>}
     <article>
       {entry.title.trim() && <h1>{entry.title}</h1>}
       {entry.blocks.map(block => {

@@ -528,6 +528,74 @@ blockquote + blockquote {
 }
 .pending { color: var(--muted) }
 .preview { min-height: 100svh; padding: 72px 5% 30vh }
+.preview-sermon { padding-top: max(94px, calc(env(safe-area-inset-top) + 77px)) }
+.sermon-stopwatch {
+  position: fixed;
+  z-index: 2;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px 4px 13px;
+  border: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--panel) 91%, transparent),
+    color-mix(in srgb, var(--blue-bg) 91%, transparent));
+  color: var(--ink);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, white 70%, transparent),
+    0 5px 20px -7px color-mix(in srgb, var(--ink) 25%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1;
+  transition: border-color .2s, box-shadow .2s;
+}
+.sermon-stopwatch[data-phase="running"] {
+  border-color: color-mix(in srgb, var(--blue) 38%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, white 68%, transparent),
+    0 5px 20px -7px color-mix(in srgb, var(--blue) 44%, transparent);
+}
+.stopwatch-display {
+  font-size: 1.06rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 630;
+  min-width: 4.9ch;
+  margin-right: 4px;
+  text-align: center;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.stopwatch-control {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color .18s, background .18s, transform .2s var(--ease);
+}
+.stopwatch-toggle {
+  color: var(--blue);
+  background: linear-gradient(150deg,
+    color-mix(in srgb, var(--panel) 68%, var(--blue-bg)),
+    color-mix(in srgb, var(--blue) 15%, var(--blue-bg)));
+  box-shadow: inset 0 1px 1px color-mix(in srgb, white 65%, transparent);
+}
+.sermon-stopwatch[data-phase="running"] .stopwatch-toggle { color: var(--blue); background: var(--blue-bg) }
+.stopwatch-control:disabled { opacity: .35 }
+:root[data-theme="dark"] .sermon-stopwatch {
+  box-shadow: inset 0 1px 1px #ffffff25, 0 5px 18px -7px #0009;
+}
+:root[data-theme="dark"] .stopwatch-toggle { box-shadow: inset 0 1px 1px #ffffff2e }
+@media (hover: hover) {
+  .stopwatch-control:hover:not(:disabled) { color: var(--blue); background: var(--blue-bg) }
+}
+
 .preview article { margin: 0 auto; max-width: min(68ch, 960px) }
 .preview h1, .preview h2 { font-family: var(--font); font-weight: 630; line-height: 1.25; letter-spacing: -.028em }
 .preview h1 { font-size: min(1.95em, 3.25rem); margin-bottom: 1.1em }
@@ -754,6 +822,8 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .reference { gap: 4px 7px; line-height: 1.35; font-size: clamp(.98rem, calc(var(--reading-size) * .8), 1.3rem) }
   .reference svg { width: 18px }
   .preview { padding: max(62px, env(safe-area-inset-top)) 18px 40vh }
+  .preview-sermon { padding-top: max(88px, calc(env(safe-area-inset-top) + 73px)) }
+  .sermon-stopwatch { top: max(10px, env(safe-area-inset-top)) }
   .preview h1 { font-size: min(1.6em, 2.4rem) }
   .preview .quote { padding: 18px; border-radius: 20px }
   .exit-preview { top: max(10px, env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px }
@@ -775,6 +845,10 @@ dialog .muted, .confirm-text { font-size: .917rem; line-height: 1.48; margin: 0 
   .dialog-header { margin-bottom: 16px }
   dialog section + section { margin-top: 19px }
   .font-example { margin-top: 4px }
+}
+@media (max-width: 430px) {
+  .sermon-stopwatch { left: max(12px, env(safe-area-inset-left)); transform: none; padding-left: 10px; }
+  .stopwatch-control { width: 38px; height: 38px; flex-basis: 38px; }
 }
 @media (max-width: 370px) {
   .shell, .workspace { width: calc(100% - 28px) }

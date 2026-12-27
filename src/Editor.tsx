@@ -8,6 +8,7 @@ import { kindName, newText, type Block, type Entry, type Preferences } from './l
 import type { Scripture } from './references.ts'
 import { SortableBlock } from './Block.tsx'
 import { Preview } from './Reading.tsx'
+import { changeStopwatch, initialStopwatch, type StopwatchAction } from './stopwatch.ts'
 
 type EditorProps = {
   entry: Entry
@@ -27,6 +28,7 @@ export function Editor({ entry, prefs, scripture, onChange, saveError, saving, h
   const [selected, setSelected] = useState(blocks[0].id)
   const [selection, setSelection] = useState<SelectionTools | null>(null)
   const [styling, setStyling] = useState(false)
+  const [stopwatch, setStopwatch] = useState(initialStopwatch)
   const active = blocks.find(b => b.id === selected) ?? blocks[0]
   const undo = useRef<Entry[]>([])
   const redo = useRef<Entry[]>([])
@@ -104,7 +106,13 @@ export function Editor({ entry, prefs, scripture, onChange, saveError, saving, h
     </div>
   }
 
-  if (preview) return <Preview entry={entry} scripture={scripture} translation={prefs.translation} close={togglePreview}/>
+  function stopwatchAction(action: StopwatchAction) {
+    const now = Date.now()
+    setStopwatch(state => changeStopwatch(state, action, now))
+  }
+
+  if (preview) return <Preview entry={entry} scripture={scripture} translation={prefs.translation} close={togglePreview}
+    stopwatch={stopwatch} onStopwatchAction={stopwatchAction}/>
   const title = entry.kind === 'sermon' ? 'Название проповеди' : 'Название заметки'
   return <main className="editor" onKeyDown={e => {
     if (e.target instanceof Element && e.target.closest('dialog')) return
