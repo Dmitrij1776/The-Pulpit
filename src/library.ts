@@ -34,6 +34,47 @@ export const newEntry = (kind: Kind): Entry => ({
   id: newId(), kind, title: '', blocks: [newText()], updated: 0,
 })
 
+// Older versions stored decorative parentheses inside marked references.
+// Remove only those two characters, remapping citation and formatting offsets;
+// leave ordinary parenthesized prose intact. Loaded entries are not rewritten
+// in storage until the user actually saves an edit.
+export function unbracketCitations(block: TextBlock): TextBlock {
+  const citations = block.citations ?? []
+  const removed = citations.flatMap(({ from, to }) =>
+    to - from > 2 && block.text[from] === '(' && block.text[to - 1] === ')' ? [from, to - 1] : [])
+  if (!removed.length) return block
+  const remap = (offset: number) => {
+    let lo = 0, hi = removed.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (removed[mid] < offset) lo = mid + 1
+      else hi = mid
+    }
+    return offset - lo
+  }
+  let text = '', start = 0
+  for (const index of removed) {
+    text += block.text.slice(start, index)
+    start = index + 1
+  }
+  text += block.text.slice(start)
+  const runs: Run[] = []
+  for (const run of block.runs ?? []) {
+    const from = remap(run.from), to = remap(run.to)
+    if (from >= to) continue
+    const last = runs.at(-1)
+    if (last && last.to === from && last.mask === run.mask) last.to = to
+    else runs.push({ ...run, from, to })
+  }
+  return { ...block, text, runs, citations: citations.map(c => ({
+    ...c, from: remap(c.from), to: remap(c.to),
+  })) }
+}
+
+export function normalizeEntryCitations(entry: Entry): Entry {
+  return { ...entry, blocks: entry.blocks.map(block => block.type === 'text' ? unbracketCitations(block) : block) }
+}
+
 export function isEmpty(entry: Entry) {
   return !entry.title.trim() && entry.blocks.every(b => b.type === 'text' && !b.text.trim())
 }
@@ -188,11 +229,14 @@ function decodeBlock(block: unknown, scripture: Scripture): Block {
           typeof first !== 'number' || typeof last !== 'number') return invalidFile()
       const ref = { book, chapter, first, last }
       const label = block.text.slice(from, to)
-      if (!scripture.isValid(ref) || !['ru', 'en'].some(lang => label === '(' + scripture.label(ref, lang as Edition) + ')')) return invalidFile()
+      if (!scripture.isValid(ref) || !(['ru', 'en'] as const).some(lang => {
+        const name = scripture.label(ref, lang)
+        return label === name || label === '(' + name + ')'
+      })) return invalidFile()
       citations.push({ from, to, ref })
       end = to
     }
-    return { ...newText(block.text), ...appearance, heading: block.heading === true, runs, citations }
+    return unbracketCitations({ ...newText(block.text), ...appearance, heading: block.heading === true, runs, citations })
   }
   if (block.type === 'verse' && object(block.ref)) {
     const { book, chapter, first, last } = block.ref
@@ -230,7 +274,7 @@ export function readBackup(source: string, current: Entry[], scripture: Scriptur
   if (!object(data) || data.app !== 'kafedra' || data.version !== 1 || !Array.isArray(data.entries)) {
     return invalidFile()
   }
-  const known = new Set(current.map(contentKey))
+  const known = new Set(current.map(entry => contentKey(normalizeEntryCitations(entry))))
   const added: Entry[] = []
   for (const item of data.entries) {
     if (!object(item) || !Array.isArray(item.blocks) || !item.blocks.length ||

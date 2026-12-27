@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X, CloudOff } from 'lucide-react'
 import { openScripture, type Scripture } from './references.ts'
-import { displayTitle, download, newEntry, openLibrary, preferences, preferencesKey, readBackup,
+import { displayTitle, download, newEntry, normalizeEntryCitations, openLibrary, preferences, preferencesKey, readBackup,
   type Entry, type Preferences } from './library.ts'
 import { Home } from './Home.tsx'
 import { SettingsPanel } from './controls.tsx'
@@ -41,7 +41,7 @@ export default function App() {
     loadBible()
     library.then(rows => {
       if (!rows) setSaveError(true)
-      else setEntries(rows)
+      else setEntries(rows.map(normalizeEntryCitations))
       setLoaded(true)
     })
     const sync = () => {

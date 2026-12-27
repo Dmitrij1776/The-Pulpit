@@ -5,7 +5,7 @@ import { decodeBkiBytes } from '../src/bki.mjs'
 import { decodeKjv } from '../src/kjv.mjs'
 import { createParallelBible } from '../src/parallel.mjs'
 import { createScripture } from '../src/references.ts'
-import { insertPassage, newEntry, newText, readBackup, serialize, resolvePreferences, bulletEdits, bulletPrefix } from '../src/library.ts'
+import { insertPassage, newEntry, newText, readBackup, serialize, resolvePreferences, bulletEdits, bulletPrefix, normalizeEntryCitations } from '../src/library.ts'
 
 const bytes = await readFile(new URL('../data/bki-2025.pulpit', import.meta.url))
 const ru = await decodeBkiBytes(bytes)
@@ -136,7 +136,7 @@ test('inline reference detection preserves prose and supports brackets and range
 
 test('inline citation coordinates survive backups, deduplication and splitting', () => {
   const ref = bible.parse('2 Кор 1:1')
-  const label = '(' + bible.label(ref) + ')'
+  const label = bible.label(ref)
   const text = 'До ' + label + ' после\nИн 3:16\n' + label
   const first = text.indexOf(label), second = text.lastIndexOf(label)
   const block = { ...newText(text), citations: [{ from: first, to: first + label.length, ref }, { from: second, to: second + label.length, ref }] }
@@ -149,4 +149,25 @@ test('inline citation coordinates survive backups, deduplication and splitting',
   assert.deepEqual(split[2].citations, [{ from: 0, to: label.length, ref }])
   const damaged = { ...entry, blocks: [{ ...block, citations: [{ from: first, to: first + label.length, ref: bible.parse('Ин 3:16') }] }] }
   assert.throws(() => readBackup(serialize([damaged]), [], bible))
+})
+
+test('legacy parentheses disappear only from citations; formatting, order and backup identity survive', () => {
+  const ref = bible.parse('2 Кор 1:1')
+  const label = bible.label(ref), old = '(' + label + ')'
+  const text = 'До (обычные скобки) ' + old + ' после ' + old
+  const from = text.indexOf(old), second = text.lastIndexOf(old)
+  const entry = { ...newEntry('note'), updated: Date.now(), blocks: [{
+    ...newText(text),
+    runs: [{ from: 0, to: from + 1, mask: 1 }, { from: from + 1, to: from + old.length - 1, mask: 2 }, { from: second, to: text.length, mask: 4 }],
+    citations: [{ from, to: from + old.length, ref }, { from: second, to: second + old.length, ref }],
+  }] }
+  const normalized = normalizeEntryCitations(entry)
+  const block = normalized.blocks[0]
+  assert.equal(block.text, 'До (обычные скобки) ' + label + ' после ' + label)
+  assert.deepEqual(block.citations, [{ from, to: from + label.length, ref }, { from: second - 2, to: second - 2 + label.length, ref }])
+  assert.deepEqual(block.runs, [{ from: 0, to: from, mask: 1 }, { from, to: from + label.length, mask: 2 }, { from: second - 2, to: block.text.length, mask: 4 }])
+  assert.deepEqual(normalizeEntryCitations(normalized), normalized)
+  assert.equal(entry.blocks[0].text, text)
+  assert.equal(readBackup(serialize([entry]), [], bible)[0].blocks[0].text, block.text)
+  assert.deepEqual(readBackup(serialize([normalized]), [entry], bible), [])
 })

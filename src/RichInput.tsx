@@ -171,7 +171,7 @@ export function RichInput(props: Props) {
     if (!found?.valid) return false
     const start = lineStart + found.start
     if (citationRanges(tr.doc).some(c => c.from < space && c.to > start)) return false
-    const label = '(' + scripture.label(found.ref, translation === 'en' ? 'en' : 'ru') + ')'
+    const label = scripture.label(found.ref, translation === 'en' ? 'en' : 'ru')
     tr.insertText(label, start, space)
     tr.addMark(start, start + label.length, schema.mark('citation', { ref: found.ref, label }))
     tr.setSelection(TextSelection.create(tr.doc, start + label.length + 1))
