@@ -24,16 +24,14 @@ function CreateArtwork({ kind }: { kind: Kind }) {
         <stop stopColor="var(--art-mark)" stopOpacity=".3"/>
         <stop offset="1" stopColor="var(--art-mark)" stopOpacity=".77"/>
       </linearGradient>
-      <linearGradient id={id + '-edge'} x1="0" y1="0" x2="0" y2="1">
-        <stop stopColor="var(--art-rim)" stopOpacity=".95"/>
-        <stop offset="1" stopColor="var(--art-mark)" stopOpacity=".2"/>
-      </linearGradient>
     </defs>
     {kind === 'sermon' ? <>
-      <path d="M22 40Q22 28 35 27Q66 24 90 43Q114 24 145 27Q158 28 158 40V111Q158 120 148 120Q115 119 90 133Q65 119 32 120Q22 120 22 111Z" fill={`url(#${id}-shade)`}/>
-      <path d="M20 31Q20 21 32 20Q66 17 90 37Q114 17 148 20Q160 21 160 31V105Q160 113 150 113Q115 111 90 126Q65 111 30 113Q20 113 20 105Z" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7" strokeLinejoin="round"/>
-      <path d="M90 39V122" fill="none" stroke={`url(#${id}-edge)`} strokeWidth="2.5" strokeLinecap="round"/>
-      <path d="M40 43Q61 44 75 54M40 57Q59 58 75 68M40 71Q59 72 69 79M105 54Q119 44 140 43M105 68Q121 58 140 57M105 82Q121 72 135 72" fill="none" stroke="var(--art-mark)" strokeOpacity=".6" strokeWidth="3.8" strokeLinecap="round"/>
+      <rect x="37" y="119" width="106" height="15" rx="6" fill={`url(#${id}-shade)`}/>
+      <path d="M50 46H130L122 120Q122 124 117 124H63Q58 124 58 120Z" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7" strokeLinejoin="round"/>
+      <path d="M90 62V105M75 77H105" fill="none" stroke="var(--art-mark)" strokeOpacity=".68" strokeWidth="5.6" strokeLinecap="round"/>
+      <rect x="34" y="34" width="112" height="17" rx="6" fill={`url(#${id}-shade)`}/>
+      <path d="M47 19Q49 15 55 15H125Q131 15 133 19L145 35Q149 41 142 44H38Q31 41 35 35Z" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7" strokeLinejoin="round"/>
+      <rect x="37" y="117" width="106" height="11" rx="5.5" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.3"/>
     </> : <>
       <rect x="39" y="18" width="94" height="113" rx="20" fill={`url(#${id}-shade)`} transform="translate(0 5)"/>
       <rect x="38" y="16" width="94" height="113" rx="20" fill={`url(#${id}-face)`} stroke={`url(#${id}-rim)`} strokeWidth="1.7"/>
