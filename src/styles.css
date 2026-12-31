@@ -1085,3 +1085,19 @@ dialog .block-size { padding: 2px; background: var(--tint) }
 .inline-citation:active { filter: brightness(.94) }
 .inline-citation:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
 .citation-reading { padding: 1em; overflow-wrap: anywhere }
+
+.home-header .drive { width: auto; padding: 0 16px; border-radius: 30px; font-size: .9rem }
+.drive.connected, .drive-panel a { color: var(--blue) }
+.drive.problem, .drive-panel [role=alert] { color: var(--error) }
+.drive-panel { overflow-wrap: anywhere }
+.drive-panel .pill { width: 100% }
+.drive-panel .pill + .pill { margin-top: 10px }
+@media (max-width: 720px) {
+  .home-header .drive { width: 43px; padding: 0 }
+  .drive span { display: none }
+}
+@media (max-width: 380px) {
+  .home-header { gap: 5px }
+  .home-header .tools { gap: 4px }
+  .home-header .round { width: 39px; height: 39px }
+}

@@ -3,6 +3,7 @@ import { X, CloudOff } from 'lucide-react'
 import { openScripture, type Scripture } from './references.ts'
 import { displayTitle, download, newEntry, normalizeEntryCitations, openLibrary, preferences, preferencesKey, readBackup,
   type Entry, type Preferences } from './library.ts'
+import { useDrive } from './DrivePanel.tsx'
 import { Home } from './Home.tsx'
 import { SettingsPanel } from './controls.tsx'
 import { Editor } from './Editor.tsx'
@@ -19,6 +20,7 @@ function locationState() {
 export default function App() {
   const [prefs, setPrefs] = useState(preferences)
   const [entries, setEntries] = useState<Entry[]>([])
+  const [blocked, setBlocked] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [scripture, setScripture] = useState<Scripture | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -31,6 +33,8 @@ export default function App() {
   const file = useRef<HTMLInputElement>(null)
   const current = entries.find(entry => entry.id === route.id)
   const saved = entries.filter(entry => entry.updated > 0)
+
+  const drive = useDrive(dbPromise, saveError ? null : scripture, setEntries, route.id, setNotice)
 
   function loadBible() {
     setLoadError(false)
@@ -49,8 +53,13 @@ export default function App() {
       setSettings(false)
       setNotice('')
     }
+    const blocked = () => setBlocked(true)
+    window.addEventListener('kafedra-blocked', blocked)
     window.addEventListener('popstate', sync)
-    return () => window.removeEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('kafedra-blocked', blocked)
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -104,6 +113,7 @@ export default function App() {
       // Start committing now, even when the page is about to be reloaded.
       tx.commit?.()
       await Promise.all([put, tx.done])
+      drive.changed()
     }).catch(() => setSaveError(true)).finally(() => {
       if (lastWrite.current === revision) setSaving(false)
     })
@@ -113,6 +123,7 @@ export default function App() {
     try {
       const db = await dbPromise
       await db.delete('entries', id)
+      drive.changed()
       setEntries(list => list.filter(entry => entry.id !== id))
     } catch { setNotice('Не удалось удалить запись. Проверьте доступ к хранилищу браузера.') }
   }
@@ -126,6 +137,7 @@ export default function App() {
       const db = await dbPromise
       const tx = db.transaction('entries', 'readwrite')
       await Promise.all([...newItems.map(item => tx.store.add(item)), tx.done])
+      drive.changed()
       setEntries(list => [...newItems, ...list])
       setNotice('Добавлено записей — ' + newItems.length)
     } catch (error) {
@@ -145,11 +157,12 @@ export default function App() {
       Не удалось открыть Библию. Можно продолжать писать текст.
       <button onClick={loadBible}>Повторить</button>
     </div>}
-    {!loaded ? <div className="loading" role="status">Открываем библиотеку…</div> :
+    {!loaded ? <div className="loading" role="status">{blocked
+      ? 'Закройте другие вкладки Кафедры, чтобы обновить библиотеку.' : 'Открываем библиотеку…'}</div> :
       current ? <Editor key={current.id} entry={current} prefs={prefs} onChange={update}
         scripture={scripture} saveError={saveError} saving={saving} home={() => navigate()} settings={showSettings}
         preview={route.preview} togglePreview={() => navigate(current.id, !route.preview)}/>
-        : <Home entries={saved} scripture={scripture} translation={prefs.translation}
+        : <Home drive={drive.control} entries={saved} scripture={scripture} translation={prefs.translation}
           open={id => navigate(id)} create={kind => {
             const draft = newEntry(kind)
             setEntries(list => [...list.filter(item => item.updated !== 0), draft])

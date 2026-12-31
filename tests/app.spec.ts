@@ -358,7 +358,9 @@ test('space creates an inline reference, opens both editions, and persists; Ente
   await page.keyboard.press('Escape')
   await page.reload()
   await expect(lastInput(page).locator('.inline-citation')).toHaveCount(1)
-  await lastInput(page).press('End')
+  // End alone stops at the first visual line on a narrow screen.
+  await lastInput(page).selectText()
+  await lastInput(page).press('ArrowRight')
   await lastInput(page).press('Enter')
   await lastInput(page).pressSequentially('Ин 3:16')
   await expect(page.locator('.insert-hint')).toBeVisible()

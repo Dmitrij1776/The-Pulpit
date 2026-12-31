@@ -72,6 +72,7 @@ function formattedDate(updated: number) {
 }
 
 type HomeProps = {
+  drive: React.ReactNode
   entries: Entry[]
   scripture: Scripture | null
   translation: Translation
@@ -82,7 +83,7 @@ type HomeProps = {
   onImport: () => void
 }
 
-export function Home({ entries, scripture, translation, create, open, remove, settings, onImport }: HomeProps) {
+export function Home({ drive, entries, scripture, translation, create, open, remove, settings, onImport }: HomeProps) {
   const [filter, setFilter] = useState<Kind | 'all'>('all')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState(false)
@@ -109,6 +110,7 @@ export function Home({ entries, scripture, translation, create, open, remove, se
     <header className="home-header">
       <h1><img src="./book.svg" width="46" height="44" alt=""/>Кафедра</h1>
       <div className="tools">
+        {drive}
         <button aria-label="Поиск" title="Поиск" className="round" aria-expanded={search}
           onClick={() => search ? clearSearch() : setSearch(true)}><Search/></button>
         <PreferencesButton onClick={settings}/>
@@ -175,7 +177,7 @@ export function Home({ entries, scripture, translation, create, open, remove, se
         </ul>}
     </section>
     {deleting && <Modal title="Удалить запись?" close={() => setDeleting(null)}>
-      <p className="confirm-text">«{displayTitle(deleting, scripture, translation)}» исчезнет из библиотеки. Восстановить запись можно будет только из файла.</p>
+      <p className="confirm-text">«{displayTitle(deleting, scripture, translation)}» исчезнет из библиотеки. При синхронизации она исчезнет и на других устройствах.</p>
       <div className="pair">
         <button className="pill soft" onClick={() => setDeleting(null)}>Отмена</button>
         <button className="pill destructive" onClick={() => { remove(deleting.id); setDeleting(null) }}>Удалить</button>

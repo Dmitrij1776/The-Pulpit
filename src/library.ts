@@ -130,11 +130,16 @@ export function insertPassage(block: TextBlock, start: number, end: number, ref:
 }
 
 interface LibrarySchema extends DBSchema {
+  drive: { key: string; value: import('./merge.ts').Replica }
   entries: { key: string; value: Entry }
 }
 export function openLibrary() {
-  return openDB<LibrarySchema>('kafedra', 1, {
-    upgrade(db) { db.createObjectStore('entries', { keyPath: 'id' }) },
+  return openDB<LibrarySchema>('kafedra', 2, {
+    blocked() { window.dispatchEvent(new Event('kafedra-blocked')) },
+    upgrade(db, old) {
+      if (!old) db.createObjectStore('entries', { keyPath: 'id' })
+      db.createObjectStore('drive')
+    },
   })
 }
 
@@ -259,13 +264,24 @@ function decodeBlock(block: unknown, scripture: Scripture): Block {
   return invalidFile()
 }
 
-function contentKey({ kind, title, blocks }: Entry) {
+export function contentKey({ kind, title, blocks }: Entry) {
   return JSON.stringify([kind, title, blocks.map(b => [
     b.background, b.ink, b.scale ?? 100, b.type === 'text' ?
       [b.text, b.heading, b.runs?.map(r => [r.from, r.to, r.mask]) ?? [],
         b.citations?.map(c => [c.from, c.to, c.ref.book, c.ref.chapter, c.ref.first, c.ref.last]) ?? []] :
       [b.ref.book, b.ref.chapter, b.ref.first, b.ref.last, b.emphasis?.ru ?? [], b.emphasis?.en ?? []],
   ])])
+}
+
+export function decodeEntry(item: unknown, scripture: Scripture): Entry {
+  if (!object(item) || !Array.isArray(item.blocks) || !item.blocks.length ||
+    typeof item.title !== 'string' || (item.kind !== 'note' && item.kind !== 'sermon') ||
+    typeof item.updated !== 'number' || !Number.isSafeInteger(item.updated) ||
+    item.updated <= 0 || item.updated > 8640000000000000) return invalidFile()
+  return {
+    id: newId(), kind: item.kind, title: item.title, updated: item.updated,
+    blocks: item.blocks.map(block => decodeBlock(block, scripture)),
+  }
 }
 
 export function readBackup(source: string, current: Entry[], scripture: Scripture): Entry[] {
@@ -277,14 +293,7 @@ export function readBackup(source: string, current: Entry[], scripture: Scriptur
   const known = new Set(current.map(entry => contentKey(normalizeEntryCitations(entry))))
   const added: Entry[] = []
   for (const item of data.entries) {
-    if (!object(item) || !Array.isArray(item.blocks) || !item.blocks.length ||
-      typeof item.title !== 'string' || (item.kind !== 'note' && item.kind !== 'sermon') ||
-      typeof item.updated !== 'number' || !Number.isSafeInteger(item.updated) ||
-      item.updated <= 0 || item.updated > 8640000000000000) return invalidFile()
-    const entry: Entry = {
-      id: newId(), kind: item.kind, title: item.title, updated: item.updated,
-      blocks: item.blocks.map(block => decodeBlock(block, scripture)),
-    }
+    const entry = decodeEntry(item, scripture)
     const key = contentKey(entry)
     if (!known.has(key)) added.push(entry)
     known.add(key)
